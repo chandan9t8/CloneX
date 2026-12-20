@@ -1,13 +1,16 @@
-import os
 from langfuse import observe
-from smolagents import DuckDuckGoSearchTool, InferenceClientModel, ToolCallingAgent
+from smolagents import DuckDuckGoSearchTool, OpenAIServerModel, ToolCallingAgent
+
+from brain.llm import get_llm_config
 
 
 @observe()
 def run_web_only(question: str) -> str:
-    model = InferenceClientModel(
-        model_id="Qwen/Qwen2.5-72B-Instruct",
-        token=os.environ["HF_TOKEN"],
+    cfg = get_llm_config()
+    model = OpenAIServerModel(
+        model_id=cfg.model,
+        api_base=cfg.base_url,
+        api_key=cfg.api_key,
     )
     agent = ToolCallingAgent(
         tools=[DuckDuckGoSearchTool()],

@@ -1,0 +1,16 @@
+# CloneX settings. Secrets (API keys, tokens) stay in .env.
+
+llm:
+  # Which chat model answers questions: ollama | openai | hf
+  backend: ollama
+
+  ollama:
+    base_url: http://localhost:11434/v1
+    model: qwen2.5:7b          # e.g. qwen2.5:14b for better answers
+
+  openai:
+    model: gpt-4o-mini         # uses OPENAI_API_KEY from .env
+
+  hf:
+    base_url: https://router.huggingface.co/v1
+    model: Qwen/Qwen2.5-72B-Instruct   # uses HF_TOKEN from .env; needs paid credits

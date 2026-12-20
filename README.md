@@ -14,6 +14,8 @@ sync.py  →  load → chunk → embed → store in ChromaDB (brain_db/)
 cli.py ask "..."  →  retrieve top-k chunks → chat model synthesizes answer
                           │                    (Ollama by default)
                           └─ no vault results? → DuckDuckGo web search (via smolagents)
+
+Each question is traced in Langfuse (optional).
 ```
 
 ## Setup
@@ -39,7 +41,18 @@ Create a `.env` file:
 ```
 OPENAI_API_KEY=sk-...                       # used for embeddings
 VAULT_PATH=/path/to/your/obsidian/vault
+
+# Optional: Langfuse tracing
+LANGFUSE_PUBLIC_KEY=pk-lf-...
+LANGFUSE_SECRET_KEY=sk-lf-...
+LANGFUSE_BASE_URL=https://cloud.langfuse.com
 ```
+
+### Tracing with Langfuse (optional)
+
+Each question is traced in [Langfuse](https://langfuse.com): the question, the answer and the sources retrieved, plus the web search when the fallback runs. Create a project in Langfuse, copy its keys into `.env` as above, and the CLI prints `Langfuse client is authenticated and ready!` on startup.
+
+Without the keys, Langfuse prints an authentication warning and turns itself off; everything else still works.
 
 ### Choosing a chat backend
 

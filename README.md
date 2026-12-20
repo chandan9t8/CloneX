@@ -1,6 +1,6 @@
 # CloneX
 
-A RAG-based personal knowledge assistant that lets you chat with your Obsidian notes. Ingests your vault, stores embeddings locally in ChromaDB, and answers questions using the OpenAI API — no server required.
+A RAG-based personal knowledge assistant that lets you chat with your Obsidian notes. Ingests your vault, stores embeddings locally in ChromaDB, and answers questions with a local model via [Ollama](https://ollama.com) by default (OpenAI and HuggingFace are also supported).
 
 ## How it works
 
@@ -11,9 +11,9 @@ Obsidian vault (.md files)
 sync.py  →  load → chunk → embed → store in ChromaDB (brain_db/)
         │
         ▼
-cli.py ask "..."  →  retrieve top-k chunks → GPT synthesizes answer
-                          │
-                          └─ no vault results? → DuckDuckGo web search (via smolagents + Qwen2.5)
+cli.py ask "..."  →  retrieve top-k chunks → chat model synthesizes answer
+                          │                    (Ollama by default)
+                          └─ no vault results? → DuckDuckGo web search (via smolagents)
 ```
 
 ## Setup
@@ -24,15 +24,42 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
+Install [Ollama](https://ollama.com) and pull a chat model:
+
+```bash
+brew install ollama   # or download the app from ollama.com
+ollama serve          # the desktop app starts this for you
+ollama pull qwen2.5:7b
+```
+
+`qwen2.5:7b` (~4.7 GB) runs comfortably on a 16 GB Apple Silicon Mac. For better answers, pull `qwen2.5:14b` (~9 GB) and set it as `llm.ollama.model` in `config.yaml`.
+
 Create a `.env` file:
 
 ```
-OPENAI_API_KEY=sk-...
+OPENAI_API_KEY=sk-...                       # used for embeddings
 VAULT_PATH=/path/to/your/obsidian/vault
-HF_TOKEN=hf_...
 ```
 
-`HF_TOKEN` is a [HuggingFace access token](https://huggingface.co/settings/tokens) — required for the web search fallback.
+### Choosing a chat backend
+
+Model settings live in [`config.yaml`](config.yaml); API keys stay in `.env`. Set `llm.backend` to switch where answers come from:
+
+```yaml
+llm:
+  backend: ollama        # ollama | openai | hf
+  ollama:
+    base_url: http://localhost:11434/v1
+    model: qwen2.5:7b
+```
+
+| `llm.backend` | Default model | Needs |
+|---|---|---|
+| `ollama` | `qwen2.5:7b` | Ollama running locally |
+| `openai` | `gpt-4o-mini` | `OPENAI_API_KEY` in `.env` |
+| `hf` | `Qwen/Qwen2.5-72B-Instruct` | `HF_TOKEN` in `.env` and paid [Inference Providers](https://huggingface.co/settings/billing) credits |
+
+Each backend has its own section (`llm.ollama`, `llm.openai`, `llm.hf`) with its `model` and, where needed, `base_url`.
 
 ## Usage
 
@@ -67,11 +94,13 @@ ingest/
 store/
   vector_store.py # ChromaDB wrapper — upsert and search
 brain/
-  query.py        # retrieves chunks, calls GPT for a synthesized answer
+  llm.py          # picks the chat backend (Ollama / OpenAI / HuggingFace)
+  query.py        # retrieves chunks, calls the chat model for a synthesized answer
 agents/
   agent.py        # smolagents ToolCallingAgent with DuckDuckGo web search fallback
 sync.py           # ingestion entry point
 cli.py            # query entry point
+config.yaml       # chat backend and model settings
 ```
 
 ## Running tests

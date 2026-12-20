@@ -1,11 +1,9 @@
-import os
-
-from huggingface_hub import InferenceClient
 from langfuse import observe
+from openai import OpenAI
 
+from brain.llm import get_llm_config
 from store.vector_store import VectorStore
 
-CHAT_MODEL = "Qwen/Qwen2.5-72B-Instruct"
 TOP_K = 5
 
 _SYSTEM_PROMPT = """\
@@ -36,9 +34,11 @@ def ask(question: str, db_path: str = "./brain_db", top_k: int = TOP_K) -> dict:
         return {"answer": "No relevant notes found.", "sources": []}
 
     context = _build_context(hits)
-    client = InferenceClient(model=CHAT_MODEL, token=os.environ["HF_TOKEN"])
+    cfg = get_llm_config()
+    client = OpenAI(base_url=cfg.base_url, api_key=cfg.api_key)
 
-    response = client.chat_completion(
+    response = client.chat.completions.create(
+        model=cfg.model,
         messages=[
             {"role": "system", "content": _SYSTEM_PROMPT},
             {

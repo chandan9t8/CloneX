@@ -12,8 +12,7 @@ sync.py  →  load → chunk → embed → store in ChromaDB (brain_db/)
         │
         ▼
 cli.py ask "..."  →  retrieve top-k chunks → chat model synthesizes answer
-                          │                    (Ollama by default)
-                          └─ no vault results? → DuckDuckGo web search (via smolagents)
+                                               (Ollama by default)
 
 Each question is traced in Langfuse (optional).
 ```
@@ -50,7 +49,7 @@ LANGFUSE_BASE_URL=https://cloud.langfuse.com
 
 ### Tracing with Langfuse (optional)
 
-Each question is traced in [Langfuse](https://langfuse.com): the question, the answer and the sources retrieved, plus the web search when the fallback runs. Create a project in Langfuse, copy its keys into `.env` as above, and the CLI prints `Langfuse client is authenticated and ready!` on startup.
+Each question is traced in [Langfuse](https://langfuse.com): the question, the answer and the sources retrieved. Create a project in Langfuse, copy its keys into `.env` as above, and the CLI prints `Langfuse client is authenticated and ready!` on startup.
 
 Without the keys, Langfuse prints an authentication warning and turns itself off; everything else still works.
 
@@ -98,6 +97,37 @@ Sources:
   [0.874] DSA/7. Trees › Array representation
 ```
 
+## MCP server
+
+`mcp_server.py` exposes your notes to MCP clients such as Claude Code or Claude Desktop, over stdio.
+
+| Tool | What it does |
+|---|---|
+| `search_notes(query, top_k=5)` | Returns the closest note chunks (title, folder, heading, score, text) so the client's own model can answer from them. `top_k` is capped at 20 |
+| `ask_notes(question)` | Runs CloneX's RAG pipeline and returns `{"answer", "sources"}`, written by the chat model in `config.yaml` |
+| `sync_vault()` | Re-ingests the vault, like `python sync.py`, and returns the counts. Re-embeds everything, so it takes a while |
+
+Register it with Claude Code, using absolute paths:
+
+```bash
+claude mcp add clonex -- /path/to/CloneX/.venv/bin/python /path/to/CloneX/mcp_server.py
+```
+
+For Claude Desktop, add it to `claude_desktop_config.json`:
+
+```json
+{
+  "mcpServers": {
+    "clonex": {
+      "command": "/path/to/CloneX/.venv/bin/python",
+      "args": ["/path/to/CloneX/mcp_server.py"]
+    }
+  }
+}
+```
+
+The server loads `.env` and `brain_db/` from the repo folder, so it works whichever folder the client starts it from. `search_notes` still needs `OPENAI_API_KEY` to embed the query; `ask_notes` also needs the chat backend running (Ollama by default).
+
 ## Project structure
 
 ```
@@ -109,10 +139,9 @@ store/
 brain/
   llm.py          # picks the chat backend (Ollama / OpenAI / HuggingFace)
   query.py        # retrieves chunks, calls the chat model for a synthesized answer
-agents/
-  agent.py        # smolagents ToolCallingAgent with DuckDuckGo web search fallback
 sync.py           # ingestion entry point
 cli.py            # query entry point
+mcp_server.py     # MCP server: search_notes, ask_notes, sync_vault
 config.yaml       # chat backend and model settings
 ```
 

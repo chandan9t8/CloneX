@@ -1,6 +1,5 @@
 import sys
 from brain.query import ask
-from agents.agent import run_web_only
 from dotenv import load_dotenv
 
 
@@ -22,12 +21,8 @@ def main():
     question = " ".join(sys.argv[2:])
     result = ask(question)
 
-    if not result["sources"]:
-        print("\nNo relevant notes found in vault. Searching the web...\n")
-        answer = run_web_only(question)
-        print(f"{answer}\n")
-    else:
-        print(f"\n{result['answer']}\n")
+    print(f"\n{result['answer']}\n")
+    if result["sources"]:
         print("Sources:")
         for s in result["sources"]:
             heading = f" › {s['heading']}" if s["heading"] else ""

@@ -128,6 +128,31 @@ For Claude Desktop, add it to `claude_desktop_config.json`:
 
 The server loads `.env` and `brain_db/` from the repo folder, so it works whichever folder the client starts it from. `search_notes` still needs `OPENAI_API_KEY` to embed the query; `ask_notes` also needs the chat backend running (Ollama by default).
 
+## Chat host
+
+`host.py` is a small MCP host of its own: a terminal chat that starts the MCP server, gives its tools to the chat model in `config.yaml`, and runs whatever tools the model asks for. You don't need Claude Desktop to use it.
+
+```bash
+python host.py                                   # chat at a > prompt
+python host.py "What do I know about hashing?"   # answer one question and exit
+```
+
+At the prompt, type `reset` to clear the conversation and `quit` (or Ctrl+D) to exit. Follow-up questions remember the earlier ones.
+
+```
+> what do I know about self attention from my notes?
+  → search_notes({'query': 'self attention', 'top_k': 5})
+    ✓ 4202 characters back
+
+- Self attention is a mechanism where each token ... [2 Self Attention Mechanism]
+- ... Query and Key are multiplied (dot product) ... [Attention is all you need]
+```
+
+- **Tool lines**: each `→` line is a tool call the model made, and `✓`/`✗` is how it went.
+- **Citations**: points from your notes end with the note's title in brackets; anything the model adds itself is marked `[general knowledge]`.
+- **When it searches**: the model searches only when the question is about your notes. A general question like "how do I reverse a list?" is answered directly; add "from my notes" to make it search.
+- **Model size**: with `qwen2.5:7b` tool calls and citations mostly work but occasionally slip. A larger `llm.ollama.model`, or `llm.backend: openai`, is more reliable.
+
 ## Project structure
 
 ```
@@ -142,6 +167,7 @@ brain/
 sync.py           # ingestion entry point
 cli.py            # query entry point
 mcp_server.py     # MCP server: search_notes, ask_notes, sync_vault
+host.py           # terminal chat host that uses the MCP server's tools
 config.yaml       # chat backend and model settings
 ```
 

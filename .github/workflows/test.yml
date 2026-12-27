@@ -6,4 +6,4 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - run: echo "I just setup slack notifications. - Chandan, now!!"
+      - run: echo "I just setup slack notifications. - Chandan, now!!    "
